@@ -127,13 +127,25 @@ async function fetchContracts() {
   return compareContracts(await load("DailyMarketReportFut"));
 }
 
-async function refreshHistory(base, now = new Date()) {
-  const latest = base.at(-1).date;
-  const dates = eligibleWeekdays(now, 21).filter(date => date > latest);
+function historyCutoff(latest) {
+  const year = Number(latest.slice(0,4));
+  const month = Number(latest.slice(4,6)) - 1;
+  const day = Number(latest.slice(6));
+  const target = new Date(Date.UTC(year,month-3,1));
+  const end = new Date(Date.UTC(target.getUTCFullYear(),target.getUTCMonth()+1,0)).getUTCDate();
+  target.setUTCDate(Math.min(day,end));
+  return target.toISOString().slice(0,10).replaceAll("-","");
+}
+
+async function refreshHistory(base, now = new Date(), offset = 0) {
+  const dates = eligibleWeekdays(now, 67);
+  const cutoff = historyCutoff(dates[0]);
+  const proposed = dates.filter(date=>date>=cutoff && date>base.at(-1).date);
+  const batch = proposed.slice(offset,offset+12);
   const additions = [];
-  for (let i=0; i<dates.length; i+=3) {
-    const batch = await Promise.allSettled(dates.slice(i,i+3).map(fetchReports));
-    for (const result of batch) {
+  for (let i=0; i<batch.length; i+=3) {
+    const results = await Promise.allSettled(batch.slice(i,i+3).map(fetchReports));
+    for (const result of results) {
       if (result.status !== "fulfilled") continue;
       const day = result.value;
       if (Number.isFinite(day.volume) && ["外資","投信","自營商"].every(group => Number.isFinite(day.groups[group]))) {
@@ -141,5 +153,6 @@ async function refreshHistory(base, now = new Date()) {
       }
     }
   }
-  return [...base, ...additions].sort((a,b) => a.date.localeCompare(b.date));
+  return {days:[...base, ...additions].sort((a,b)=>a.date.localeCompare(b.date)),
+    next:offset+batch.length < proposed.length ? offset+batch.length : null};
 }

@@ -7,8 +7,16 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
     if (path === "/api/history") {
-      const days = await refreshHistory(JSON.parse(assets["/history.json"]));
-      return Response.json(days, {headers:{"Cache-Control":"no-store"}});
+      const offset = Number(url.searchParams.get("offset") ?? 0);
+      if (!Number.isInteger(offset) || offset < 0 || offset > 67) {
+        return Response.json({error:"Invalid history offset"}, {status:400});
+      }
+      const result = await refreshHistory(JSON.parse(assets["/history.json"]),new Date(),offset);
+      const headers = {"Cache-Control":"no-store"};
+      if (result.next !== null) headers["X-History-Next"] = String(result.next);
+      if (url.searchParams.has("offset")) return Response.json(result.days,{headers});
+      const last = result.days.at(-1).date;
+      return Response.json(result.days.filter(day=>day.date>=historyCutoff(last)),{headers});
     }
     if (path === "/api/market" && url.searchParams.has("date")) {
       const day = url.searchParams.get("date");

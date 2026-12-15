@@ -8,6 +8,29 @@ async function json(path) {
   if (!response.ok) throw new Error("資料讀取失敗");
   return response.json();
 }
+function rollingQuarter(rows) {
+  if (!rows.length) return rows;
+  const last = rows.at(-1).date;
+  const year = Number(last.slice(0,4));
+  const month = Number(last.slice(4,6))-1;
+  const date = new Date(Date.UTC(year,month-3,1));
+  const lastDay = new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate();
+  date.setUTCDate(Math.min(Number(last.slice(6)),lastDay));
+  const cutoff = date.toISOString().slice(0,10).replaceAll("-","");
+  return rows.filter(day=>day.date>=cutoff);
+}
+async function loadRollingHistory() {
+  const days = new Map();
+  let offset = 0;
+  do {
+    const response = await fetch("/api/history?offset="+offset,{cache:"no-store"});
+    if (!response.ok) throw new Error("歷史資料讀取失敗");
+    for (const day of await response.json()) days.set(day.date,day);
+    const next = response.headers.get("X-History-Next");
+    offset = next === null ? null : Number(next);
+  } while (Number.isInteger(offset));
+  return rollingQuarter([...days.values()].sort((a,b)=>a.date.localeCompare(b.date)));
+}
 function cellRow(values) {
   const row = document.createElement("tr");
   for (const value of values) row.insertCell().textContent = value;
@@ -62,7 +85,7 @@ if (el("history-view")) {
       if (bars) {
         ctx.fillRect(x(i)-stride*.31,y(value),stride*.62,bottom-y(value));
       } else {
-        if (i && (canvas !== price || shown[i-1].month === shown[i].month)) {
+        if (i && !shown[i].gapBefore && (canvas !== price || shown[i-1].month === shown[i].month)) {
           ctx.strokeStyle = color(value);
           ctx.beginPath();
           ctx.moveTo(x(i-1),y(values[i-1]));
@@ -111,7 +134,7 @@ if (el("history-view")) {
       return item;
     }));
     el("history-groups").replaceChildren(...["外資","投信","自營商"].map(group=>cellRow([
-      group,sign.format(day.groups[group]),previous?sign.format(day.groups[group]-previous.groups[group]):"—"
+      group,sign.format(day.groups[group]),previous && !day.gapBefore?sign.format(day.groups[group]-previous.groups[group]):"—"
     ])));
     el("history-metric-title").textContent = volume ? "日盤成交量（口）" : group+"淨部位（口）";
     el("history-scale").textContent = volume ? "柱子越高，當天成交量越大。" :
@@ -122,7 +145,7 @@ if (el("history-view")) {
 
   function drawHistory(data) {
     days = data;
-    shown = days.slice(-20);
+    shown = days;
     date.replaceChildren(...shown.map(day=>new Option(dateLabel(day.date),day.date)));
     date.value=shown.at(-1).date;
     render();
@@ -133,7 +156,7 @@ if (el("history-view")) {
     refresh.disabled = true;
     status.textContent = "正在查詢期交所日報…";
     try {
-      const data = await json("/api/history");
+      const data = await loadRollingHistory();
       if (data.at(-1).date >= (days.at(-1)?.date ?? "")) drawHistory(data);
       status.textContent = `可用資料 · ${dateLabel(shown[0].date)} 至 ${dateLabel(shown.at(-1).date)}`;
     } catch {
@@ -207,30 +230,54 @@ if (el("validation-results")) {
   const horizon = el("validation-horizon");
   const format = new Intl.NumberFormat("zh-TW",{style:"percent",maximumFractionDigits:2});
   const groups = ["偏多觀察","偏空觀察","分歧／持平","全樣本"];
-  json("history.json").then(days=>{
-    el("validation-status").textContent = `期交所歷史快照 · ${dateLabel(days[0].date)} 至 ${dateLabel(days.at(-1).date)}`;
-    function render() {
-      const window = Number(horizon.value);
-      const pairs = days.slice(0,-window).flatMap((day,i)=>{
-        if (!days.slice(i+1,i+window+1).every(next=>next.month===day.month)) return [];
-        const foreign = day.groups["外資"];
-        const group = day.change>0 && foreign>0 ? 0 : day.change<0 && foreign<0 ? 1 : 2;
-        return [{group,ret:days[i+window].last/day.last-1}];
-      });
-      el("validation-results").replaceChildren(...groups.map((label,index)=>{
-        const samples = index===3 ? pairs : pairs.filter(pair=>pair.group===index);
-        if (!samples.length) return cellRow([label,"0","—","—"]);
-        const up = samples.filter(pair=>pair.ret>0).length/samples.length;
-        const average = samples.reduce((sum,pair)=>sum+pair.ret,0)/samples.length;
-        const row = cellRow([label,nf.format(samples.length),format.format(up),format.format(average)]);
-        const meter = document.createElement("meter");
-        meter.min=0; meter.max=1; meter.value=up;
-        meter.setAttribute("aria-label",label+"上漲比例");
-        row.cells[2].append(meter);
-        return row;
-      }));
+  const status = el("validation-status");
+  const refresh = el("validation-refresh");
+  let days = [];
+  function render() {
+    const window = Number(horizon.value);
+    const pairs = days.slice(0,-window).flatMap((day,i)=>{
+      if (!days.slice(i+1,i+window+1).every(next=>next.month===day.month && !next.gapBefore)) return [];
+      const foreign = day.groups["外資"];
+      const group = day.change>0 && foreign>0 ? 0 : day.change<0 && foreign<0 ? 1 : 2;
+      return [{group,ret:days[i+window].last/day.last-1}];
+    });
+    el("validation-results").replaceChildren(...groups.map((label,index)=>{
+      const samples = index===3 ? pairs : pairs.filter(pair=>pair.group===index);
+      if (!samples.length) return cellRow([label,"0","—","—"]);
+      const up = samples.filter(pair=>pair.ret>0).length/samples.length;
+      const average = samples.reduce((sum,pair)=>sum+pair.ret,0)/samples.length;
+      const row = cellRow([label,nf.format(samples.length),format.format(up),format.format(average)]);
+      const meter = document.createElement("meter");
+      meter.min=0; meter.max=1; meter.value=up;
+      meter.setAttribute("aria-label",label+"上漲比例");
+      row.cells[2].append(meter);
+      return row;
+    }));
+  }
+  async function updateValidation() {
+    if (refresh.disabled) return;
+    refresh.disabled = true;
+    status.textContent = "正在查詢期交所日報…";
+    try {
+      const data = await loadRollingHistory();
+      if (!data.length) throw new Error("無可用歷史資料");
+      if (data.at(-1).date >= (days.at(-1)?.date ?? "")) days = data;
+      render();
+      status.textContent = `可用資料 · ${dateLabel(days[0].date)} 至 ${dateLabel(days.at(-1).date)}`;
+    } catch {
+      try {
+        if (!days.length) days = await json("history.json");
+        render();
+        status.textContent = `暫時無法更新，仍使用至 ${dateLabel(days.at(-1).date)} 的資料。`;
+      } catch {
+        status.textContent = "歷史資料無法載入，請重試。";
+      }
+    } finally {
+      refresh.disabled = false;
     }
-    horizon.addEventListener("change",render);
-    render();
-  }).catch(()=>{el("validation-status").textContent="歷史資料無法載入，請重新整理。";});
+  }
+  horizon.addEventListener("change",render);
+  refresh.addEventListener("click",updateValidation);
+  window.addEventListener("pageshow",event=>{if(event.persisted) updateValidation();});
+  updateValidation();
 }
