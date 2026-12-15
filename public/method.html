@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>研究方法｜台指期風險觀測站</title><meta name="description" content="台指期公開行情、多空判讀及保證金情境試算。"><link rel="stylesheet" href="style.css"><script src="app.js" defer></script></head>
+<body><header><div class="shell top"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span> 台指期風險觀測站</a><nav aria-label="主選單"><a href="index.html"><span class="nav-sticker market" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M2 12s3.6-5 10-5 10 5 10 5-3.6 5-10 5-10-5-10-5Z"/><circle cx="12" cy="12" r="2.6"/></svg></span><span>市場觀察</span></a><a href="history.html"><span class="nav-sticker history" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 4v16h18M7 15l4-5 4 2 5-6M17 6h3v3"/></svg></span><span>行情與籌碼</span></a><a href="validation.html"><span class="nav-sticker signal" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 12l3 3 5-6"/></svg></span><span>訊號驗證</span></a><a href="stress.html"><span class="nav-sticker stress" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 18a9 9 0 1 1 16 0H4Z M12 15l4-5M7 13h1m8 0h1"/></svg></span><span>壓力測試</span></a><a href="method.html" aria-current="page"><span class="nav-sticker method" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1v14"/></svg></span><span>研究方法</span></a></nav></div></header>
+<main class="shell">
+<section class="intro icon-intro"><span class="section-sticker" aria-hidden="true">✦</span><h1>研究方法</h1><p>本研究以臺股期貨為例，檢視日盤價格與外資部位是否同向、不同訊號之後的價格表現，以及同一價格變動對不同部位的權益與保證金影響。</p></section>
+<article class="method">
+<h2>一、資料來源與處理</h2>
+<ul>
+<li>行情取臺灣期貨交易所臺股期貨（TX）近月月契約的一般交易時段資料，包括交易日、契約月份、最後成交價、最高價、最低價、漲跌點數及成交量。</li>
+<li>法人籌碼取同一交易日的臺股期貨三大法人統計。淨未平倉＝多方未平倉口數 − 空方未平倉口數。正值代表淨多，負值代表淨空。法人資料為商品層級統計，與近月價格資料的契約範圍不同。</li>
+<li>市場觀察提供單日查詢；行情與籌碼呈現近 20 個可用交易日，價格折線在換月處斷開。訊號驗證採頁面標示期間的歷史快照。</li>
+</ul>
+<p><a href="https://www.taifex.com.tw/cht/3/futDailyMarketReport">期交所每日交易行情</a> · <a href="https://www.taifex.com.tw/cht/3/futContractsDate">期交所三大法人資料</a></p>
+</article>
+<article class="method">
+<h2>二、市場訊號分類</h2>
+<div class="scroll"><table><thead><tr><th scope="col">近月當日漲跌</th><th scope="col">外資淨未平倉</th><th scope="col">判讀結果</th></tr></thead>
+<tbody><tr><td>上漲</td><td>大於 0 口</td><td>偏多觀察</td></tr><tr><td>下跌</td><td>小於 0 口</td><td>偏空觀察</td></tr><tr><td colspan="2">方向不同，或其中一項為零</td><td>分歧／持平</td></tr></tbody></table></div>
+<p>以當日公布的行情與法人部位分類，再以後續交易日的價格觀察各組表現。</p>
+</article>
+<article class="method">
+<h2>三、訊號驗證與報酬率</h2>
+<p><strong>累計報酬率</strong>＝（期末日盤最後成交價 ÷ 訊號日日盤最後成交價 − 1）× 100%。觀察期間為下一個、第 3 個或第 5 個交易日。選擇下一交易日，即為隔日報酬率。</p>
+<p>排除觀察區間內換月的配對。期末上漲比例為報酬大於零的筆數除以有效樣本數，平均累計報酬為各筆報酬的算術平均。全樣本採相同納入條件作為比較基準。</p>
+<p>歷史樣本期間有限，多日觀察區間可能互相重疊。統計結果描述歷史價格表現，未扣交易成本。</p>
+</article>
+<article class="method">
+<h2>四、部位壓力測試</h2>
+<ul>
+<li><strong>情境損益</strong>＝價格變動點數 × 每點價值 × 口數 × 方向（做多 +1，做空 −1）。情境權益＝起始權益＋情境損益。</li>
+<li><strong>維持保證金餘裕</strong>＝情境權益 − 部位維持保證金。低於維持門檻時顯示追繳警戒。補足至原始保證金的差額，以部位原始保證金減情境權益計算，最低為零。</li>
+<li><strong>簡化風險指標</strong>＝情境權益 ÷ 部位原始保證金。模擬代沖銷權益門檻＝部位原始保證金 × 使用者設定比率，預設為 25% 的試算情境。</li>
+<li><strong>距門檻點數</strong>以目前情境權益為起點，將高於門檻的餘裕除以每點部位損益，取第一個使權益嚴格低於門檻的整數反向點數。做多看再跌多少點，做空看再漲多少點。</li>
+</ul>
+<p>保證金預填採期交所一般交易標準，可依情境調整。試算未計費用、滑價及其他部位，實際追繳和代為沖銷依期貨商受託契約與帳戶狀況而定。</p>
+<p><a href="https://www.taifex.com.tw/cht/5/indexMarging">期交所保證金一覽表</a> · <a href="https://www.taifex.com.tw/file/taifex/event/cht/investmentRisk/index.html">期交所期貨交易風險說明</a></p>
+</article>
+<details class="method"><summary>延伸資料</summary><ul>
+<li><a href="contracts.html">大台、小台、微台契約比較</a></li>
+</ul></details></main><footer class="shell">台指期風險觀測站 · 課堂研究與情境試算</footer></body></html>
